@@ -41,22 +41,31 @@ jobs:
           sudo apt-get install -y flatpak flatpak-builder ostree appstream desktop-file-utils
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y flathub \
-            org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 \
-            org.freedesktop.Sdk.Extension.golang//24.08
+            org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08 \
+            org.freedesktop.Sdk.Extension.golang//26.08
       - name: Validate metadata
         run: |
           appstreamcli validate --no-net flatpak/io.github.dlommm.GSBS.metainfo.xml
           desktop-file-validate flatpak/io.github.dlommm.GSBS.desktop
       - name: Resolve version
         id: ver
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
         run: |
-          V="${{ github.event.inputs.version }}"
+          set -euo pipefail
+          V="$REQUESTED_VERSION"
           [ -n "$V" ] || V="$(git describe --tags --abbrev=0 2>/dev/null || echo 0.0.0-dev)"
+          if [[ ! "$V" =~ ^v?[0-9][0-9A-Za-z._-]*$ ]]; then
+            echo "Invalid Flatpak version" >&2
+            exit 1
+          fi
           echo "tag=$V" >> "$GITHUB_OUTPUT"
       - name: Seed ostree repo with published history (delta updates)
         run: flatpak/seed-repo.sh
       - name: Build Flatpak
-        run: flatpak/build-flatpak.sh "${{ steps.ver.outputs.tag }}"
+        env:
+          RELEASE_TAG: ${{ steps.ver.outputs.tag }}
+        run: flatpak/build-flatpak.sh "$RELEASE_TAG"
       # --- signed publish: manual runs only ---
       - name: Import GPG signing key
         if: github.event_name == 'workflow_dispatch' && env.HAS_GPG == 'true'

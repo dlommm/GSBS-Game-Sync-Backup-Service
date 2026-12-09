@@ -7,10 +7,10 @@
 # StatusNotifierItem implementation over D-Bus (icon sent as a pixmap, which
 # works inside the sandbox). That means NO GTK / libappindicator / CGO are
 # needed, so we use the lean Freedesktop runtime (matching the golang SDK
-# extension's 24.08 base) instead of the GNOME runtime.
+# extension's 26.08 base) instead of the GNOME runtime.
 app-id: io.github.dlommm.GSBS
 runtime: org.freedesktop.Platform
-runtime-version: '24.08'
+runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.golang
