@@ -171,12 +171,12 @@ Open `http://localhost:8080`.
 
 ## Image security
 
-The runtime image is based on **`alpine:3.23.4`** with `apk upgrade` applied at build time. Rebuild and push a new tag after Dockerfile changes so Docker Scout reflects fixes.
+The runtime image uses the Alpine version pinned in `Dockerfile`, with `apk upgrade` applied at build time.
 
 - **Non-root:** The server runs as user `gsbs` (UID/GID 1000). The entrypoint (`script/docker-entrypoint.sh`) ensures `/app/data` exists and is owned by `gsbs` before dropping privileges — this fixes existing Docker volumes created when the container ran as root.
-- **Go dependencies:** Server binary is built with current `golang.org/x/crypto` and `golang.org/x/sys` (see `go.mod`). Rebuild the image after `go.mod` changes so Scout does not flag stale module versions embedded in the binary.
+- **Go dependencies:** Check `go.mod` for the versions embedded in the server binary. The default SQLite driver compiles its bundled SQLite source. Rebuild the image when updating the Go toolchain or dependencies.
 - **Health checks:** Use BusyBox `wget` (included in the base image; no separate `wget` package). The Dockerfile includes a `HEALTHCHECK` on `GET /api/health`.
-- **Docker Scout baseline:** After a fresh build with current `go.mod` and Dockerfile, expect **0 Critical / 0 High** from Go modules. One **Medium** BusyBox CVE ([CVE-2025-60876](https://scout.docker.com/v/CVE-2025-60876)) may remain until Alpine ships a fixed `busybox` package — health checks use localhost-only `wget`, so practical exposure is low. Monitor [Alpine security tracker](https://security.alpinelinux.org/).
+- **Vulnerability checks:** Scan the rebuilt image for OS package advisories and use `govulncheck ./...` for Go call paths. The [Alpine security tracker](https://security.alpinelinux.org/) lists fixes by package and branch.
 - **Published image:** `dendlomm/gsbs-server:latest` on Docker Hub is updated only on release (git tag push). Local Dockerfile changes alone do not update Hub; cut a release to publish fixes.
 
 ## Production tips
