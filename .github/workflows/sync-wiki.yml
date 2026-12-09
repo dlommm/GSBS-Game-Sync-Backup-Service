@@ -45,8 +45,9 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # Fetch the exact ref that triggered the workflow.
           # For tags, this checks out the tagged commit so wiki pages reflect
           # the release snapshot rather than the current HEAD.
