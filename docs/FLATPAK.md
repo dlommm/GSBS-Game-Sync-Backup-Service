@@ -147,9 +147,9 @@ sandbox.
 
 ```bash
 flatpak install -y flathub \
-  org.freedesktop.Platform//24.08 \
-  org.freedesktop.Sdk//24.08 \
-  org.freedesktop.Sdk.Extension.golang//24.08
+  org.freedesktop.Platform//26.08 \
+  org.freedesktop.Sdk//26.08 \
+  org.freedesktop.Sdk.Extension.golang//26.08
 sudo apt-get install -y flatpak-builder   # or your distro's package
 ```
 

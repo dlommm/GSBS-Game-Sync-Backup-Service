@@ -6,8 +6,8 @@
 #
 # Requires: flatpak, flatpak-builder, and the Freedesktop SDK + golang extension:
 #   flatpak install -y flathub \
-#     org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 \
-#     org.freedesktop.Sdk.Extension.golang//24.08
+#     org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08 \
+#     org.freedesktop.Sdk.Extension.golang//26.08
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
