@@ -201,9 +201,9 @@ The admin interface is available at `/admin` (session required + must match `GSB
 | `/admin` | Overview — SVG charts, global stats, server config |
 | `/admin/users` | User list, client-count bars, revoke client tokens |
 | `/admin/manifest` | Server manifest search and pagination |
-| `/admin/activity` | Jobs, manifest fetches, audit log, stats snapshots |
+| `/admin/activity` | Tabs: Jobs (catalog sync and bundle controls, recent runs), Audit log, Manifest fetches, Snapshots |
 | `/admin/logs` | Server log viewer with level/text filters and auto-refresh (file source only) |
-| `/admin/settings` | PCGW cron, filters, first-start auto sync |
+| `/admin/settings` | Catalog update schedule, backups, alerts, retention, sync safety, catalog filters; HTTPS, test alert, backup and cover-cache tools |
 | `/admin/analytics` | Storage, active clients, sync volume, PCGW coverage |
 | `/admin/pcgw` | PCGW catalog search, sync controls, per-game detail, export/import |
 

@@ -1,279 +1,175 @@
 {{define "partials/admin_pcgw_actions.html"}}
-<div class="pcgw-controls-grid">
+{{/* Catalog jobs console (Activity → Jobs). Every action is one row: what it
+     does on the left, its button on the right. Groups read top to bottom from
+     routine to rare to destructive; the rare ones start collapsed. Collapsed
+     groups keep their state across the live refresh (data-keep-open). */}}
+<div class="jobs-groups">
 
-  {{/* ── Status Summary ─────────────────────────────────────────────────── */}}
-  <section class="pcgw-control-card">
-    <h3 class="pcgw-card-title">Sync status</h3>
-    <div class="config-grid">
-      <div class="config-item">
-        <span class="config-key">Last run</span>
-        <span class="config-val">
-          {{if .LatestSyncRun}}
-            {{template "partials/job_status_badge.html" .LatestSyncRun.Status}}
-            <span class="cell-muted pcgw-inline-muted">{{formatTime .LatestSyncRun.StartedAt}}</span>
-          {{else}}—{{end}}
-        </span>
-      </div>
-      <div class="config-item">
-        <span class="config-key">Remote / Local / Missing</span>
-        <span class="config-val">
-          {{.CatalogStats.RemoteTotal}} / {{.CatalogStats.LocalTotal}} /
-          {{if gt .CatalogStats.MissingLocal 0}}
-            <strong class="pcgw-warning-text">{{.CatalogStats.MissingLocal}}</strong>
-          {{else}}0{{end}}
-        </span>
-      </div>
-      <div class="config-item">
-        <span class="config-key">Dead-letter</span>
-        <span class="config-val">
-          {{if gt .CatalogStats.DeadLetter 0}}
-            <a href="/admin/pcgw?status=failed">{{.CatalogStats.DeadLetter}}</a>
-            <span class="cell-muted"> — permanently failed pages</span>
-          {{else}}0{{end}}
-        </span>
-      </div>
-      {{if .LatestSyncRun}}{{if gt .LatestSyncRun.TargetedQueueSize 0}}
-      <div class="config-item">
-        <span class="config-key">Last queue size</span>
-        <span class="config-val">{{.LatestSyncRun.TargetedQueueSize}}</span>
-      </div>
-      {{end}}{{end}}
-      {{if .ResumableSyncRun}}
-      <div class="config-item">
-        <span class="config-key">Resumable run</span>
-        <span class="config-val cell-muted">{{formatTime .ResumableSyncRun.StartedAt}} — interrupted at {{.ResumableSyncRun.CheckpointPhase}} cursor {{.ResumableSyncRun.CheckpointQueueCursor}}</span>
-      </div>
-      {{end}}
-      <div class="config-item">
-        <span class="config-key">Manifest budget</span>
-        <span class="config-val cell-muted">{{.CapStatusText}}</span>
-      </div>
-    </div>
-
+  <section class="job-group" aria-labelledby="jg-sync">
+    <h3 id="jg-sync" class="job-group-title">Sync the catalog</h3>
     {{if .JobRunning}}
-    <div class="pcgw-progress-row" aria-live="polite">
-      <div class="pcgw-progress-header">
-        <span class="badge-running">Sync running</span>
-        {{if .JobAutoCatchUp}}<span class="cell-muted">Auto catch-up</span>{{end}}
-        <span class="cell-muted">{{if .JobPhaseLabel}}{{.JobPhaseLabel}}{{else}}Running{{end}}</span>
-        <form method="post" action="/admin/jobs/pcgw/cancel" class="pcgw-cancel-form">
-          <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
-          <button type="submit" class="btn-ghost-sm">Cancel</button>
-        </form>
-      </div>
-      {{if gt .JobProgressTotal 0}}
-      <div class="quota-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="{{.JobProgressTotal}}" aria-valuenow="{{.JobProgressPages}}">
-        <div class="quota-bar-fill has-bar-width" data-width-pct="{{printf "%.1f" (percentInt .JobProgressPages .JobProgressTotal)}}"></div>
-      </div>
-      <div class="u-flex-between">
-        <span class="cell-muted">{{.JobProgressPages}} / {{.JobProgressTotal}} pages{{if gt .JobGamesSkipped 0}} · {{.JobGamesSkipped}} skipped{{end}}</span>
-        {{if ge .JobETASec 0}}
-        <span class="cell-muted">{{formatETASec .JobETASec}}</span>
-        {{end}}
-      </div>
-      {{else}}
-      <div class="quota-bar-track">
-        <div class="quota-bar-fill bar-skeleton"></div>
-      </div>
-      <span class="cell-muted">Listing game catalog…</span>
-      {{end}}
-      {{if .JobElapsedSec}}
-      <span class="cell-muted u-fs-xs">Running for {{if lt .JobElapsedSec 60}}{{.JobElapsedSec}}s{{else if lt .JobElapsedSec 3600}}{{div .JobElapsedSec 60}}m{{else}}{{div .JobElapsedSec 3600}}h {{div (mod .JobElapsedSec 3600) 60}}m{{end}}</span>
-      {{end}}
-    </div>
-    {{end}}
-  </section>
-
-  {{/* ── Quick Actions ───────────────────────────────────────────────────── */}}
-  <section class="pcgw-control-card pcgw-primary-controls">
-    <h3 class="pcgw-card-title">Run a sync</h3>
-    <p class="pcgw-card-subtitle">Start a sync to update the games catalog and process save location data from PCGamingWiki.</p>
-    {{if .CapReached}}
-    <p class="pcgw-card-subtitle pcgw-warning-text">Page budget reached for this run — run again to continue the remaining queue.</p>
-    {{end}}
-    <div class="pcgw-actions-stack">
-      {{if .JobRunning}}
-      <div class="pcgw-action-row">
-        <span class="badge-running">Sync in progress — use Cancel in the status card above.</span>
-      </div>
-      {{else}}
-      <div class="pcgw-action-row">
+    <p class="job-group-note">A sync is running — cancel it from the status above before starting another.</p>
+    {{else}}
+    {{if .CapReached}}<p class="job-group-note is-warn">The last run hit its page budget. Run again to continue the remaining queue.</p>{{end}}
+    <ul class="job-actions">
+      <li class="job-action">
+        <div><strong>Incremental sync</strong><p id="help-incremental-sync">Picks up new, changed and previously failed games. The routine choice.</p></div>
         <form method="post" action="/admin/pcgw/sync" class="inline-form">
           <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
-          <button type="submit" class="btn-primary-sm" aria-describedby="help-incremental-sync">Incremental sync</button>
+          <button type="submit" class="btn-primary-sm" aria-describedby="help-incremental-sync">Run</button>
         </form>
-        <span id="help-incremental-sync" class="pcgw-action-help">Fast catalog probe + process backlog. Detects new game IDs with a single API call and processes missing, changed, or previously failed games. Full catalog scan only when needed. The safe default for routine use.</span>
-      </div>
-      <div class="pcgw-action-row">
+      </li>
+      <li class="job-action">
+        <div><strong>Refresh new games</strong><p id="help-refresh-new">Rescans the full catalog first, so newly added PCGamingWiki games show up now.</p></div>
         <form method="post" action="/admin/pcgw/sync/refresh-new" class="inline-form">
           <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
-          <button type="submit" class="btn-ghost-sm" aria-describedby="help-refresh-new">Refresh new games</button>
+          <button type="submit" class="btn-ghost-sm" aria-describedby="help-refresh-new">Run</button>
         </form>
-        <span id="help-refresh-new" class="pcgw-action-help">Force full catalog rescan, then process missing entries. Use when you want to pick up newly added PCGW games without waiting for the periodic full-scan interval.</span>
-      </div>
-      <div class="pcgw-action-row">
+      </li>
+      <li class="job-action">
+        <div><strong>Auto catch-up</strong><p id="help-auto-catchup">Repeats sync runs until the whole backlog is cleared. For first setup or after a long outage.</p></div>
         <form method="post" action="/admin/pcgw/sync/auto-catch-up" class="inline-form">
           <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
-          <button type="submit" class="btn-ghost-sm" aria-describedby="help-auto-catchup">Auto catch-up</button>
+          <button type="submit" class="btn-ghost-sm" aria-describedby="help-auto-catchup">Run</button>
         </form>
-        <span id="help-auto-catchup" class="pcgw-action-help">Automatically repeats sync cycles until the full backlog is cleared. Useful after a long outage or first-time setup.</span>
-      </div>
-      {{end}}
-    </div>
+      </li>
+    </ul>
+    {{end}}
+    <p class="job-group-foot">{{.CapStatusText}}</p>
   </section>
 
-  {{/* ── Advanced Maintenance ────────────────────────────────────────────── */}}
-  <section class="pcgw-control-card">
-    <details>
-      <summary class="pcgw-card-title">Maintenance</summary>
-      <p class="pcgw-card-subtitle">Targeted operations for specific recovery and maintenance scenarios. Use these when standard sync options are insufficient.</p>
-      <div class="pcgw-actions-stack">
-        {{if and (not .JobRunning) (gt .CatalogStats.DeadLetter 0)}}
-        <div class="pcgw-action-row u-callout">
-          <form method="post" action="/admin/pcgw/reset-dead-letter" class="inline-form" data-confirm="Reset all {{.CatalogStats.DeadLetter}} dead-lettered page(s) so they can be retried? Run Auto Catch-Up afterwards.">
-            <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
-            <button type="submit" class="btn-primary-sm" aria-describedby="help-reset-dead-letter">Reset Dead Letter ({{.CatalogStats.DeadLetter}} blocked)</button>
-          </form>
-          <span id="help-reset-dead-letter" class="pcgw-action-help u-warn-strong">{{.CatalogStats.DeadLetter}} page(s) have exhausted retries and are blocked. Reset them so the next Auto Catch-Up can retry. This is required when Local count is stuck despite a full catalog.</span>
-        </div>
-        {{end}}
-        <div class="pcgw-action-row">
-          <form method="post" action="/admin/pcgw/sync/missing-local" class="inline-form">
-            <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
-            <button type="submit" class="btn-ghost-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-missing-only">Parse missing only</button>
-          </form>
-          <span id="help-missing-only" class="pcgw-action-help">Skips catalog refresh — directly parses catalog entries not yet stored locally.</span>
-        </div>
-        <div class="pcgw-action-row">
-          <form method="post" action="/admin/pcgw/sync/retry-failed" class="inline-form">
-            <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
-            <button type="submit" class="btn-ghost-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-retry-failed">Retry failed pages</button>
-          </form>
-          <span id="help-retry-failed" class="pcgw-action-help">Retries only pages that previously failed or parsed partially. Does not refresh the catalog.</span>
-        </div>
-        <div class="pcgw-action-row">
-          <form method="post" action="/admin/pcgw/reset-dead-letter" class="inline-form" data-confirm="Reset dead-lettered pages so they can be retried? Run Auto Catch-Up afterwards.">
-            <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
-            <button type="submit" class="btn-ghost-sm" aria-describedby="help-reset-dead-letter-adv">Reset Dead Letter</button>
-          </form>
-          <span id="help-reset-dead-letter-adv" class="pcgw-action-help">Clears the dead-letter flag on all blocked pages so they re-enter the Phase 2 queue. Run Auto Catch-Up after to process them.</span>
-        </div>
-        <div class="pcgw-action-row">
-          <form method="post" action="/admin/pcgw/rebuild-manifest" class="inline-form">
-            <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
-            <button type="submit" class="btn-ghost-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-rebuild-manifest">Rebuild Save Locations</button>
-          </form>
-          <span id="help-rebuild-manifest" class="pcgw-action-help">Bumps the manifest version so clients re-fetch save locations from the server without downloading PCGW pages. Does not re-project rows from stored mirror data.</span>
-        </div>
-        <div class="pcgw-action-row">
-          <form method="post" action="/admin/pcgw/sync/catalog-only" class="inline-form">
-            <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
-            <button type="submit" class="btn-ghost-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-catalog-only">Refresh catalog only</button>
-          </form>
-          <span id="help-catalog-only" class="pcgw-action-help">Updates the list of known game IDs from PCGamingWiki without parsing any page content.</span>
-        </div>
-        <div class="pcgw-action-row">
-          <form method="post" action="/admin/pcgw/sync" class="inline-form" data-confirm="Force a full PCGW reparse? This bypasses resume and may take many hours.">
-            <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
-            <input type="hidden" name="full" value="1">
-            <button type="submit" class="btn-ghost-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-full-reparse">Full reparse</button>
-          </form>
-          <span id="help-full-reparse" class="pcgw-action-help">Forces a full catalog rescan, then re-processes missing, failed, and wiki-changed pages (unchanged OK pages are skipped). Bypasses resume. Rarely needed — prefer Incremental Sync for routine updates.</span>
-        </div>
-        <div class="pcgw-action-row">
-          <form method="post" action="/admin/pcgw/purge-wikitext" class="inline-form">
-            <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
-            <button type="submit" class="btn-ghost-sm" aria-describedby="help-purge-wikitext">Purge Stored Wikitext</button>
-          </form>
-          <span id="help-purge-wikitext" class="pcgw-action-help">Removes compressed wikitext blobs to reclaim disk space. Safe to run — data can be re-fetched on next sync.</span>
-        </div>
-      </div>
-    </details>
-  </section>
-
-  {{/* ── GitHub Bundle ───────────────────────────────────────────────────── */}}
-  <section class="pcgw-control-card">
-    <h3 class="pcgw-card-title">Manifest bundle</h3>
-    <p class="pcgw-card-subtitle">Fetch the prebuilt save-location bundle (sync source: <strong>{{.BundleSyncSource}}</strong>).</p>
-    <div class="config-grid">
-      <div class="config-item"><span class="config-key">Last fetch</span><span class="config-val">{{if .BundleLastFetched}}{{formatTime .BundleLastFetched}}{{else}}—{{end}}</span></div>
-      <div class="config-item"><span class="config-key">Bundle exported</span><span class="config-val">{{if .BundleLastExported}}{{formatTime .BundleLastExported}}{{else}}—{{end}}</span></div>
-      <div class="config-item"><span class="config-key">ETag</span><span class="config-val cell-muted">{{if .BundleLastETag}}{{.BundleLastETag}}{{else}}—{{end}}</span></div>
-      {{if .BundleLastError}}
-      <div class="config-item"><span class="config-key">Last error</span><span class="config-val pcgw-warning-text">{{.BundleLastError}}</span></div>
-      {{end}}
-    </div>
-    <div class="pcgw-actions-stack">
-      {{if .BundleJobRunning}}
-      <span class="badge-running">Bundle fetch in progress…</span>
-      {{else}}
-      <div class="pcgw-action-row">
+  <section class="job-group" aria-labelledby="jg-bundle">
+    <h3 id="jg-bundle" class="job-group-title">Manifest bundle</h3>
+    <dl class="job-meta">
+      <div><dt>Source</dt><dd>{{.BundleSyncSource}}</dd></div>
+      <div><dt>Last fetch</dt><dd>{{if .BundleLastFetched}}{{formatTime .BundleLastFetched}}{{else}}Never{{end}}</dd></div>
+      <div><dt>Exported</dt><dd>{{if .BundleLastExported}}{{formatTime .BundleLastExported}}{{else}}—{{end}}</dd></div>
+      {{if .BundleLastETag}}<div><dt>ETag</dt><dd class="job-meta-mono" title="{{.BundleLastETag}}">{{truncate .BundleLastETag 24}}</dd></div>{{end}}
+    </dl>
+    {{if .BundleLastError}}<p class="job-group-note is-error">Last fetch failed: {{.BundleLastError}}</p>{{end}}
+    {{if .BundleJobRunning}}
+    <p class="job-group-note"><span class="badge-running">Fetching</span> Bundle fetch in progress…</p>
+    {{else}}
+    <ul class="job-actions">
+      <li class="job-action">
+        <div><strong>Fetch bundle</strong><p id="help-fetch-bundle">Downloads only what changed; a fresh server gets the full bundle.</p></div>
         <form method="post" action="/admin/pcgw/bundle/fetch" class="inline-form">
           <input type="hidden" name="csrf" value="{{.CSRFToken}}">
-          <button type="submit" class="btn-primary-sm">Fetch bundle now</button>
+          <button type="submit" class="btn-primary-sm" aria-describedby="help-fetch-bundle">Fetch</button>
         </form>
-        <span class="pcgw-action-help">Delta fetch when seeded; full bundle on empty DB.</span>
-      </div>
-      <div class="pcgw-action-row">
+      </li>
+      <li class="job-action">
+        <div><strong>Force full bundle</strong><p id="help-full-bundle">Re-downloads the whole bundle and merges it.</p></div>
         <form method="post" action="/admin/pcgw/bundle/fetch" class="inline-form">
           <input type="hidden" name="csrf" value="{{.CSRFToken}}">
           <input type="hidden" name="full" value="1">
-          <button type="submit" class="btn-ghost-sm">Force full bundle</button>
+          <button type="submit" class="btn-ghost-sm" aria-describedby="help-full-bundle">Fetch all</button>
         </form>
-        <span class="pcgw-action-help">Re-download and merge the full manifest bundle.</span>
-      </div>
-      {{end}}
-    </div>
+      </li>
+    </ul>
+    {{end}}
   </section>
 
-  {{/* ── Import / Export ─────────────────────────────────────────────────── */}}
-  <section class="pcgw-control-card">
-    <h3 class="pcgw-card-title">Import and export</h3>
-    <p class="pcgw-card-subtitle">Transfer PCGW mirror data between instances. Useful for seeding a new server without a full sync.</p>
-    <div class="pcgw-actions-stack">
-      <div class="pcgw-action-row">
-        <a href="/admin/pcgw/export/manifest.json.gz" class="btn-ghost-sm" aria-describedby="help-export-bundle">Export bundle</a>
-        <span id="help-export-bundle" class="pcgw-action-help">Download the full PCGW mirror and save location data as a portable bundle.</span>
-      </div>
-      <div class="pcgw-action-row">
+  <details class="job-group job-group-fold" id="jg-maintenance" data-keep-open{{if gt .CatalogStats.DeadLetter 0}} open{{end}}>
+    <summary class="job-group-title">Maintenance <span class="job-group-hint">Targeted recovery — rarely needed</span></summary>
+    <ul class="job-actions">
+      <li class="job-action{{if gt .CatalogStats.DeadLetter 0}} is-flagged{{end}}">
+        <div><strong>Reset dead-letter{{if gt .CatalogStats.DeadLetter 0}} · {{.CatalogStats.DeadLetter}} blocked{{end}}</strong><p id="help-reset-dead-letter">{{if gt .CatalogStats.DeadLetter 0}}{{.CatalogStats.DeadLetter}} page{{if ne .CatalogStats.DeadLetter 1}}s have{{else}} has{{end}} run out of retries. {{end}}Lets blocked pages be retried; run Auto catch-up afterwards.</p></div>
+        <form method="post" action="/admin/pcgw/reset-dead-letter" class="inline-form" data-confirm="Reset dead-lettered pages so they can be retried? Run Auto catch-up afterwards.">
+          <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
+          <button type="submit" class="{{if gt .CatalogStats.DeadLetter 0}}btn-primary-sm{{else}}btn-ghost-sm{{end}}" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-reset-dead-letter">Reset</button>
+        </form>
+      </li>
+      <li class="job-action">
+        <div><strong>Parse missing only</strong><p id="help-missing-only">Skips the catalog refresh and parses entries not stored yet.</p></div>
+        <form method="post" action="/admin/pcgw/sync/missing-local" class="inline-form">
+          <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
+          <button type="submit" class="btn-ghost-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-missing-only">Run</button>
+        </form>
+      </li>
+      <li class="job-action">
+        <div><strong>Retry failed pages</strong><p id="help-retry-failed">Retries pages that failed or parsed partly. No catalog refresh.</p></div>
+        <form method="post" action="/admin/pcgw/sync/retry-failed" class="inline-form">
+          <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
+          <button type="submit" class="btn-ghost-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-retry-failed">Run</button>
+        </form>
+      </li>
+      <li class="job-action">
+        <div><strong>Refresh catalog only</strong><p id="help-catalog-only">Updates the list of known game IDs without parsing any pages.</p></div>
+        <form method="post" action="/admin/pcgw/sync/catalog-only" class="inline-form">
+          <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
+          <button type="submit" class="btn-ghost-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-catalog-only">Run</button>
+        </form>
+      </li>
+      <li class="job-action">
+        <div><strong>Rebuild save locations</strong><p id="help-rebuild-manifest">Bumps the manifest version so every client re-fetches save locations. Downloads nothing from PCGamingWiki.</p></div>
+        <form method="post" action="/admin/pcgw/rebuild-manifest" class="inline-form">
+          <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
+          <button type="submit" class="btn-ghost-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-rebuild-manifest">Rebuild</button>
+        </form>
+      </li>
+      <li class="job-action">
+        <div><strong>Full reparse</strong><p id="help-full-reparse">Rescans the catalog and re-processes every missing, failed or changed page. Can take hours.</p></div>
+        <form method="post" action="/admin/pcgw/sync" class="inline-form" data-confirm="Force a full PCGW reparse? This bypasses resume and may take many hours.">
+          <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
+          <input type="hidden" name="full" value="1">
+          <button type="submit" class="btn-ghost-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-full-reparse">Run</button>
+        </form>
+      </li>
+      <li class="job-action">
+        <div><strong>Purge stored wikitext</strong><p id="help-purge-wikitext">Frees disk by dropping cached page text. It is re-fetched when needed.</p></div>
+        <form method="post" action="/admin/pcgw/purge-wikitext" class="inline-form">
+          <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
+          <button type="submit" class="btn-ghost-sm" aria-describedby="help-purge-wikitext">Purge</button>
+        </form>
+      </li>
+    </ul>
+  </details>
+
+  <details class="job-group job-group-fold" id="jg-transfer" data-keep-open>
+    <summary class="job-group-title">Import and export <span class="job-group-hint">Move catalog data between servers</span></summary>
+    <ul class="job-actions">
+      <li class="job-action">
+        <div><strong>Export bundle</strong><p id="help-export-bundle">The PCGW mirror and save locations as one portable file.</p></div>
+        <a href="/admin/pcgw/export/manifest.json.gz" class="btn-ghost-sm" aria-describedby="help-export-bundle">Download</a>
+      </li>
+      <li class="job-action">
+        <div><strong>Import (merge)</strong><p id="help-import-merge">Merges an exported bundle in; existing records are kept.</p></div>
         <form method="post" action="/admin/pcgw/import" enctype="multipart/form-data" class="inline-form">
           <input type="hidden" name="csrf" value="{{.CSRFToken}}">
           <input type="hidden" name="mode" value="merge">
           <label class="btn-ghost-sm pcgw-upload-btn" aria-describedby="help-import-merge">
-            Import (merge)
+            Choose file
             <input type="file" name="file" accept=".json,.gz,application/gzip,application/json" class="pcgw-upload-input" data-submit-on-change>
           </label>
         </form>
-        <span id="help-import-merge" class="pcgw-action-help">Merge a previously exported bundle into the current data — existing records are kept.</span>
-      </div>
-    </div>
-  </section>
+      </li>
+    </ul>
+  </details>
 
-  {{/* ── Destructive Actions ─────────────────────────────────────────────── */}}
-  <section class="pcgw-control-card pcgw-group-danger">
-    <h3 class="pcgw-card-title">Destructive</h3>
-    <p class="pcgw-card-subtitle pcgw-danger-text">These actions permanently delete data and cannot be undone. Export a bundle first if you may need to recover.</p>
-    <div class="pcgw-actions-stack">
-      <div class="pcgw-action-row">
+  <details class="job-group job-group-fold job-group-danger" id="jg-danger" data-keep-open>
+    <summary class="job-group-title">Danger zone <span class="job-group-hint">Permanent — export a bundle first</span></summary>
+    <ul class="job-actions">
+      <li class="job-action">
+        <div><strong>Wipe mirror data</strong><p id="help-wipe-mirror">Deletes all parsed page data but keeps catalog IDs. Run Incremental sync afterwards to rebuild.</p></div>
         <form method="post" action="/admin/pcgw/wipe" class="inline-form"
               data-confirm="Permanently wipe all PCGW mirror data? The catalog ID list is kept but all parsed page data will be deleted. This cannot be undone.">
           <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
           <input type="hidden" name="mode" value="mirror_only">
-          <button type="submit" class="btn-danger-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-wipe-mirror">Wipe mirror data</button>
+          <button type="submit" class="btn-danger-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-wipe-mirror">Wipe</button>
         </form>
-        <span id="help-wipe-mirror" class="pcgw-action-help">Permanently deletes all parsed PCGW page data while keeping catalog IDs. Cannot be undone — run Incremental Sync afterwards to rebuild.</span>
-      </div>
-      <div class="pcgw-action-row">
+      </li>
+      <li class="job-action">
+        <div><strong>Wipe mirror and manifest</strong><p id="help-wipe-all">Deletes everything, save locations included. Clients lose PCGW save paths until the next fetch.</p></div>
         <form method="post" action="/admin/pcgw/wipe" class="inline-form"
               data-confirm="Permanently wipe ALL PCGW data including the save location manifest? All clients will lose PCGW-based save paths. This cannot be undone.">
           <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
           <input type="hidden" name="mode" value="mirror_and_manifest">
-          <button type="submit" class="btn-danger-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-wipe-all">Wipe mirror and manifest</button>
+          <button type="submit" class="btn-danger-sm" {{if .JobRunning}}disabled aria-disabled="true" title="Sync already running"{{end}} aria-describedby="help-wipe-all">Wipe all</button>
         </form>
-        <span id="help-wipe-all" class="pcgw-action-help">Permanently deletes all PCGW data including save location entries. Clients will lose PCGW-sourced save paths until fully re-fetched. Cannot be undone.</span>
-      </div>
-    </div>
-  </section>
+      </li>
+    </ul>
+  </details>
 
 </div>
 {{end}}

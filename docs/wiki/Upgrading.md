@@ -53,7 +53,7 @@ The server runs any pending schema migrations automatically on startup.
 
 ```yaml
 # In docker-compose.yml
-image: dendlomm/gsbs-server:7.1.0
+image: dendlomm/gsbs-server:7.1.1
 ```
 
 Bump the tag deliberately and restart:
@@ -188,6 +188,7 @@ The server is always backward-compatible with older clients. Newer server featur
 
 | Version | Key changes | Action required |
 |---|---|---|
+| **7.1.1** | Security dependency updates and Activity, Settings and browser-cache fixes. | Pull the updated server image and update the clients. |
 | **7.1.0** | The 7.0 design on every page (admin, settings, Insights, sign-in, client); client Status lists hand-added games. | None. No API, sync or schema changes. |
 | **7.0.0** | New web app ("Continue" redesign). No API, sync, schema or data changes; 6.x clients keep working. The Top-nav, Library and Custom (widgets) layouts were removed — those accounts now see Standard. |
 | **6.0.0** | Full-project audit: rate-limiter bypass behind a proxy, a 2FA-skip on transient DB errors, and a login timing oracle all closed; encrypted-save version restore no longer corrupts the save; "use server version" actually restores it; a self-update can no longer leave the machine with no running client. The direct PCGamingWiki API sync source is retired (upstream withdrew anonymous access) — all servers use the manifest bundle. | **Back up DB first.** Migrations 34 and 35 run on startup. **`GSBS_TRUST_PROXY` now counts proxy hops** — no change for a single reverse proxy; set it to the number you control if two or more sit in front of the server. Stored `pcgw_sync_source=api` converts automatically. |

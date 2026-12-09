@@ -2,6 +2,35 @@
 
 All notable changes to GSBS are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [7.1.1] - 2026-12-09
+
+This patch improves Activity and Settings, fixes stale browser assets after updates, and refreshes security dependencies. Existing clients and servers remain compatible.
+
+### Security
+
+- Updated the Go compression and networking dependencies to address [GO-2026-6865](https://pkg.go.dev/vuln/GO-2026-6865) and related module advisories. Updated the bundled SQLite to 3.54.1 and the server image to Alpine 3.25.0.
+- Pinned GitHub Actions to commit SHAs and validated the release input.
+
+### Changed
+
+- **Admin → Activity is split into tabs** — Jobs, Audit log, Manifest fetches and Snapshots — and each loads only its own table. The Jobs tab opens on a strip of catalog figures, then the controls as one row per action (what it does, then its button): routine syncs and the manifest bundle up front, Maintenance, Import and export and the Danger zone folded away (and they stay open across the live refresh while a sync runs).
+- **Admin → Settings** drops the one-option "Sync source" picker and the "API schedule" section (the direct-API schedule was retired in 6.0 and never ran, yet showed as "Active"). Catalog updates holds the bundle schedule with presets, the next check time and the first-start fetch; alert events have readable names; instant tools (HTTPS, test alert, backup, cover cache) sit under their own heading after the saved form.
+- **Settings → Sessions** name the browser ("Firefox on Windows") instead of printing the raw user-agent string, and fold sessions past the first five. Turning end-to-end encryption on or off saves straight away.
+- The audit log names every action it records (PCGW jobs, settings saves, imports and exports used to show as raw keys).
+
+### Packaging
+
+- Flatpak builds use Freedesktop 26.08. macOS builds use the GitHub-hosted macOS 15 runner.
+
+### Fixed
+
+- **Stale styles after an upgrade.** Stylesheets and scripts were cached for a day under fixed URLs, so for up to 24 hours after an upgrade a browser could pair the new pages with the old stylesheet and show broken formatting. Asset URLs now carry a content hash, so a new release is fetched at once. Because some browsers may still hold the old files, a one-time note after each UI change says that a hard reload (Ctrl+Shift+R) or clearing the site's cache fixes odd formatting.
+- Admin → Analytics: the PCGW catalog health bar ran past the right edge of its panel.
+- On phones, Insights and Admin → Users scrolled sideways (hidden table captions escaped the table's scroller), and the figure strips on Overview, Insights and Activity started outside the page margin.
+- The Phosphor and Foundry appearance previews cut the sample title short.
+- An empty password-strength bar showed under the new-password field before anything was typed.
+- Contrast of the "failed" badge in dark mode, and labels on the Analytics filter menus, for screen readers.
+
 ## [7.1.0] - 2026-10-23
 
 The 7.0 design reaches every page of the server and the client. No API, sync, schema or data changes.

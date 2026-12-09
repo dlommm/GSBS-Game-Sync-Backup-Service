@@ -6,6 +6,12 @@ For the complete machine-readable changelog, see [CHANGELOG.md](https://github.c
 
 ---
 
+## [7.1.1] — 2026-12-09
+
+- Admin Activity separates jobs, audit events, manifest fetches and snapshots. Server Settings groups catalog updates and tools.
+- The server and client use content-hashed asset URLs to prevent stale styles and scripts after an update.
+- Updated the Go compression and networking dependencies, bundled SQLite and Alpine server image. Flatpak builds now use Freedesktop 26.08.
+
 ## [7.1.0] — 2026-10-23
 
 The 7.0 design on every page, on the server and in the local client.

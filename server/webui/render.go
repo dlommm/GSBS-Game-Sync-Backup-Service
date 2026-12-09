@@ -16,6 +16,7 @@ import (
 	"github.com/gsbs/gsbs/pkg/i18n"
 	"github.com/gsbs/gsbs/pkg/logview"
 	"github.com/gsbs/gsbs/pkg/types"
+	"github.com/gsbs/gsbs/pkg/webstatic"
 	"github.com/gsbs/gsbs/server/logx"
 	"github.com/gsbs/gsbs/server/store"
 )
@@ -220,6 +221,10 @@ type manifestTableView struct {
 
 type adminActivityData struct {
 	PageData
+	Tab            string // "jobs" (default), "audit", "fetches", "snapshots"
+	AuditCount     int
+	FetchesCount   int
+	SnapshotsCount int
 	AuditTable     auditTableView
 	FetchesTable   fetchesTableView
 	SnapshotsTable snapshotsTableView
@@ -298,8 +303,12 @@ func pageDataWithAppearance(h *WebHandler, r *http.Request, userID string, pd Pa
 	return pd
 }
 
+// staticAssetURL is the cache-busting /static/ URL templates load assets by.
+var staticAssetURL = webstatic.Versioner(StaticFS(), "/static/")
+
 func newTemplateFuncs(t *template.Template) template.FuncMap {
 	return template.FuncMap{
+		"asset":         staticAssetURL,
 		"designDefault": func() string { return defaultDesign },
 		"designChoices": func() []struct{ Key, Name, Voice string } {
 			return []struct{ Key, Name, Voice string }{
@@ -316,25 +325,27 @@ func newTemplateFuncs(t *template.Template) template.FuncMap {
 				{"sidebar", "Standard"}, {"dense", "Compact"},
 			}
 		},
-		"formatTime":      formatTime,
-		"initial":         initial,
-		"sinceShort":      sinceShort,
-		"osLabel":         osLabel,
-		"formatBytes":     formatBytes,
-		"truncate":        truncate,
-		"formatDuration":  formatDuration,
-		"urlquery":        url.QueryEscape,
-		"t":               i18n.T,
-		"auditLabel":      auditLabel,
-		"chartLineSVG":    chartLineSVG,
-		"percent":         percent,
-		"percentInt":      percentInt,
-		"minInt":          minInt,
-		"quotaBarClass":   quotaBarClass,
-		"clientBarWidth":  clientBarWidth,
-		"renderPageBlock": renderPageBlock(t),
-		"add":             func(a, b int) int { return a + b },
-		"sub":             func(a, b int) int { return a - b },
+		"formatTime":       formatTime,
+		"initial":          initial,
+		"sinceShort":       sinceShort,
+		"osLabel":          osLabel,
+		"uaLabel":          uaLabel,
+		"notifyEventLabel": notifyEventLabel,
+		"formatBytes":      formatBytes,
+		"truncate":         truncate,
+		"formatDuration":   formatDuration,
+		"urlquery":         url.QueryEscape,
+		"t":                i18n.T,
+		"auditLabel":       auditLabel,
+		"chartLineSVG":     chartLineSVG,
+		"percent":          percent,
+		"percentInt":       percentInt,
+		"minInt":           minInt,
+		"quotaBarClass":    quotaBarClass,
+		"clientBarWidth":   clientBarWidth,
+		"renderPageBlock":  renderPageBlock(t),
+		"add":              func(a, b int) int { return a + b },
+		"sub":              func(a, b int) int { return a - b },
 		"div": func(a, b int) int {
 			if b == 0 {
 				return 0
@@ -451,6 +462,74 @@ func osLabel(os string) string {
 		return "Unknown platform"
 	}
 	return os
+}
+
+// notifyEventLabel names an admin alert event type for the Settings form.
+func notifyEventLabel(event string) string {
+	switch event {
+	case "conflict":
+		return "Save conflicts"
+	case "quota":
+		return "Storage quota warnings"
+	case "device_registered":
+		return "New devices"
+	case "login":
+		return "Sign-ins"
+	case "backup":
+		return "Backup results"
+	case "stale_device":
+		return "Devices gone quiet"
+	}
+	return strings.ReplaceAll(event, "_", " ")
+}
+
+// uaLabel turns a browser session's User-Agent into "Firefox on Windows".
+// Order matters: Edge and Opera also claim Chrome, and Chrome claims Safari.
+// Anything unrecognized (scripts, CLI tools) comes back shortened as-is.
+func uaLabel(ua string) string {
+	ua = strings.TrimSpace(ua)
+	if ua == "" {
+		return "Unknown browser"
+	}
+	browser := ""
+	switch {
+	case strings.Contains(ua, "Edg/"):
+		browser = "Edge"
+	case strings.Contains(ua, "OPR/"):
+		browser = "Opera"
+	case strings.Contains(ua, "Firefox/"):
+		browser = "Firefox"
+	case strings.Contains(ua, "Chrome/"), strings.Contains(ua, "CriOS/"):
+		browser = "Chrome"
+	case strings.Contains(ua, "Safari/") && strings.Contains(ua, "Version/"):
+		browser = "Safari"
+	}
+	platform := ""
+	switch {
+	case strings.Contains(ua, "Windows"):
+		platform = "Windows"
+	case strings.Contains(ua, "Android"):
+		platform = "Android"
+	case strings.Contains(ua, "iPhone"):
+		platform = "iPhone"
+	case strings.Contains(ua, "iPad"):
+		platform = "iPad"
+	case strings.Contains(ua, "CrOS"):
+		platform = "ChromeOS"
+	case strings.Contains(ua, "Mac OS X"):
+		platform = "macOS"
+	case strings.Contains(ua, "Linux"):
+		platform = "Linux"
+	}
+	switch {
+	case browser != "" && platform != "":
+		return browser + " on " + platform
+	case browser != "":
+		return browser
+	case platform != "":
+		return "Browser on " + platform
+	}
+	return truncate(ua, 40)
 }
 
 func timeAgo(t time.Time) string {
@@ -690,24 +769,46 @@ func (h *WebHandler) notFoundPage(w http.ResponseWriter) {
 
 func auditLabel(action string) string {
 	labels := map[string]string{
-		"restore_version":           "Restored save version",
-		"delete_save":               "Deleted save",
-		"delete_game_saves":         "Deleted all saves for a game",
-		"prune_versions":            "Pruned version history",
-		"resolve_conflict":          "Resolved a sync conflict",
-		"revoke_client":             "Revoked client token",
-		"rename_client":             "Renamed a device",
-		"clear_cover_cache":         "Cleared the cover-art cache",
-		"push_manifest":             "Pushed manifest update",
-		"run_job":                   "Started PCGW sync job",
-		"disable_user":              "Disabled user",
-		"enable_user":               "Enabled user",
-		"delete_user":               "Deleted user",
-		"set_quota":                 "Updated storage quota",
-		"revoke_session":            "Revoked session",
-		"enable_2fa":                "Enabled two-factor auth",
-		"regenerate_recovery_codes": "Regenerated 2FA recovery codes",
-		"disable_2fa":               "Disabled two-factor auth",
+		"restore_version":            "Restored save version",
+		"delete_save":                "Deleted save",
+		"delete_game_saves":          "Deleted all saves for a game",
+		"prune_versions":             "Pruned version history",
+		"resolve_conflict":           "Resolved a sync conflict",
+		"revoke_client":              "Revoked client token",
+		"rename_client":              "Renamed a device",
+		"clear_cover_cache":          "Cleared the cover-art cache",
+		"push_manifest":              "Pushed manifest update",
+		"disable_user":               "Disabled user",
+		"enable_user":                "Enabled user",
+		"delete_user":                "Deleted user",
+		"set_quota":                  "Updated storage quota",
+		"revoke_session":             "Revoked session",
+		"enable_2fa":                 "Enabled two-factor auth",
+		"regenerate_recovery_codes":  "Regenerated 2FA recovery codes",
+		"disable_2fa":                "Disabled two-factor auth",
+		"run_job":                    "Started a job",
+		"cancel_job":                 "Canceled a job",
+		"create_user":                "Created user",
+		"encryption_setting":         "Changed encryption",
+		"enable_encryption":          "Enabled encryption",
+		"notify_test":                "Sent a test notification",
+		"export_saves":               "Exported saves",
+		"import_saves":               "Imported saves",
+		"admin_settings_save":        "Changed server settings",
+		"admin_purge_save":           "Purged a save",
+		"admin_purge_game_all_users": "Purged a game for every user",
+		"pcgw_sync":                  "Started a PCGW sync",
+		"pcgw_sync_refresh_new":      "Refreshed new PCGW games",
+		"pcgw_sync_auto_catchup":     "Started PCGW auto catch-up",
+		"pcgw_sync_missing_local":    "Parsed missing PCGW pages",
+		"pcgw_retry_failed":          "Retried failed PCGW pages",
+		"pcgw_catalog_only":          "Refreshed the PCGW catalog",
+		"pcgw_reset_dead_letter":     "Reset dead-lettered pages",
+		"pcgw_rebuild_manifest":      "Rebuilt save locations",
+		"pcgw_purge_wikitext":        "Purged stored wikitext",
+		"pcgw_import":                "Imported a PCGW bundle",
+		"pcgw_wipe":                  "Wiped PCGW data",
+		"pcgw_refresh":               "Refreshed a PCGW page",
 	}
 	if l, ok := labels[action]; ok {
 		return l

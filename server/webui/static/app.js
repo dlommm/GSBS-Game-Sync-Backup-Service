@@ -489,7 +489,18 @@
     document.body.addEventListener('htmx:configRequest', function (evt) {
       evt.detail.credentials = 'same-origin';
     });
+    // Live refreshes (the Activity jobs console re-renders every second while
+    // a sync runs) must not snap open <details data-keep-open> groups shut.
+    var keepOpen = {};
+    document.body.addEventListener('htmx:beforeSwap', function (evt) {
+      evt.detail.target.querySelectorAll('details[data-keep-open][id]').forEach(function (d) {
+        keepOpen[d.id] = d.open;
+      });
+    });
     document.body.addEventListener('htmx:afterSwap', function (evt) {
+      evt.target.querySelectorAll('details[data-keep-open][id]').forEach(function (d) {
+        if (Object.prototype.hasOwnProperty.call(keepOpen, d.id)) d.open = keepOpen[d.id];
+      });
       initDynamic(evt.target);
       // Surface the unread count to screen readers via the bell's label
       // (the visual badge slot is aria-hidden).

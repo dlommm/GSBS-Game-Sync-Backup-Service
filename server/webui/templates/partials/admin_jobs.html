@@ -1,4 +1,17 @@
 {{define "partials/admin_jobs.html"}}
+{{if .ShowPCGWControls}}
+{{/* Activity → Jobs: catalog status at a glance, then the console. */}}
+<dl class="figs jobs-figs" aria-label="Catalog status">
+  <div><dt>Last good sync</dt><dd class="figs-word">{{if .LastSuccessfulSyncAt}}{{formatTime .LastSuccessfulSyncAt}}{{else}}Never{{end}}</dd></div>
+  <div><dt>Games stored</dt><dd>{{.CatalogStats.LocalTotal}}{{if .CatalogStats.RemoteTotal}}<small> / {{.CatalogStats.RemoteTotal}}</small>{{end}}</dd></div>
+  <div><dt>Missing</dt><dd{{if gt .CatalogStats.MissingLocal 0}} class="is-warn"{{end}}>{{.CatalogStats.MissingLocal}}</dd></div>
+  <div><dt>Dead-letter</dt><dd{{if gt .CatalogStats.DeadLetter 0}} class="is-warn"{{end}}>{{.CatalogStats.DeadLetter}}</dd></div>
+  <div><dt>Status</dt><dd class="figs-word">{{if .JobRunning}}Running{{else if .BundleJobRunning}}Fetching{{else}}Idle{{end}}</dd></div>
+</dl>
+{{if and (not .JobRunning) .ResumableSyncRun}}
+<p class="job-group-note">An interrupted run from {{formatTime .ResumableSyncRun.StartedAt}} will resume at {{.ResumableSyncRun.CheckpointPhase}} (cursor {{.ResumableSyncRun.CheckpointQueueCursor}}).</p>
+{{end}}
+{{else}}
 <div class="panel-header-actions">
   <div>
     <h2>Jobs</h2>
@@ -12,7 +25,6 @@
     <p class="alert alert-warn u-mt-xs">Run another Phase 2 parse/store action to continue the remaining queue.</p>
     {{end}}
   </div>
-  {{if .ShowPCGWControls}}{{else}}
   <div class="panel-actions actions-stack">
     {{if .JobRunning}}
     <span class="badge-running">Running…</span>
@@ -32,10 +44,19 @@
     </form>
     {{end}}
   </div>
-  {{end}}
 </div>
+{{end}}
 {{if .JobRunning}}
-<div class="job-progress-wrap jobs-progress-wrap">
+<div class="job-progress-wrap jobs-progress-wrap" aria-live="polite">
+  {{if .ShowPCGWControls}}
+  <div class="jobs-running-head">
+    <span class="badge-running">Sync running</span>
+    <form method="post" action="/admin/jobs/pcgw/cancel" class="inline-form">
+      <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
+      <button type="submit" class="btn-ghost-sm">Cancel</button>
+    </form>
+  </div>
+  {{end}}
   <div class="quota-bar-header">
     <span>{{if .JobPhaseLabel}}{{.JobPhaseLabel}}{{else}}Progress{{end}}</span>
     <span>{{.JobProgressPages}}{{if gt .JobProgressTotal 0}} / {{.JobProgressTotal}}{{end}} pages{{if gt .JobGamesSkipped 0}} · {{.JobGamesSkipped}} skipped{{end}}</span>
@@ -83,15 +104,15 @@
 </div>
 {{end}}
 {{if .ShowPCGWControls}}
-<div class="pcgw-actions-wrap jobs-controls-wrap">
-  {{template "partials/admin_pcgw_actions.html" .}}
-</div>
+{{template "partials/admin_pcgw_actions.html" .}}
 {{end}}
 {{if .JobsTable.ShowFilters}}
 <span id="jobs-state" hidden>
   <input type="hidden" name="page" value="{{.JobsTable.Pager.Page}}">
   <input type="hidden" name="per" value="{{.JobsTable.Pager.PerPage}}">
 </span>
+<div class="sec-head jobs-runs-head">
+<h3 class="job-group-title">Recent runs</h3>
 <form class="filter-toolbar jobs-filter-toolbar"
       hx-get="/admin/partial/jobs" hx-target="#admin-jobs-panel" hx-swap="innerHTML"
       hx-trigger="change from:find select">
@@ -111,6 +132,8 @@
     <option value="interrupted" {{if eq $st "interrupted"}}selected{{end}}>interrupted</option>
   </select>
 </form>
+</div>
+<div class="panel jobs-runs-panel">
 {{end}}
 {{if .RecentJobs}}
 <div class="table-wrap">
@@ -137,4 +160,5 @@
 {{else}}
 <div class="panel-empty"><p>No job runs recorded yet.</p></div>
 {{end}}
+{{if .JobsTable.ShowFilters}}</div>{{end}}
 {{end}}

@@ -53,7 +53,7 @@ CI (`ci.yml`) does not use Docker secrets. See [DOCKER.md](DOCKER.md) for local 
 ## Runners
 
 Every job runs on a GitHub-hosted runner: Linux jobs on `ubuntu-latest`, Windows
-builds on `windows-latest`, macOS builds on `macos-14`. There is nothing to
+builds on `windows-latest`, macOS builds on `macos-15`. There is nothing to
 register or keep online.
 
 GSBS previously routed Linux jobs to a self-hosted runner when one was marked

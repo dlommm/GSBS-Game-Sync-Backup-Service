@@ -122,3 +122,29 @@ func TestNotFoundAndMethods(t *testing.T) {
 		t.Errorf("HEAD: status = %d body = %d", rec.Result().StatusCode, rec.Body.Len())
 	}
 }
+
+func TestVersionerHashesKnownAssets(t *testing.T) {
+	v := Versioner(testFS(), "/static/")
+	got := v("app.css")
+	if !strings.HasPrefix(got, "/static/app.css?v=") || len(got) <= len("/static/app.css?v=") {
+		t.Errorf("app.css = %q", got)
+	}
+	if v("/app.css") != got {
+		t.Errorf("leading slash changed the URL: %q", v("/app.css"))
+	}
+	changed := testFS()
+	changed["app.css"] = &fstest.MapFile{Data: []byte(".y{}")}
+	if Versioner(changed, "/static/")("app.css") == got {
+		t.Error("changed content kept the same URL")
+	}
+	if got := v("missing.js"); got != "/static/missing.js" {
+		t.Errorf("unknown asset = %q", got)
+	}
+
+	// The versioned URL is still served: the handler ignores the query.
+	rec := httptest.NewRecorder()
+	Handler(testFS(), time.Hour).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, strings.TrimPrefix(got, "/static"), nil))
+	if rec.Code != http.StatusOK {
+		t.Errorf("versioned GET status = %d", rec.Code)
+	}
+}

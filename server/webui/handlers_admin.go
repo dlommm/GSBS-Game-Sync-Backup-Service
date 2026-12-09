@@ -580,16 +580,40 @@ func (h *WebHandler) serveAdminActivity(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	ctx := r.Context()
-	jobsData := h.loadJobsViewData(ctx, SetCSRFToken(w, r, h.secret), true)
-	jobsData.JobsTable = h.buildJobsTableView(ctx, r)
-	jobsData.RecentJobs = jobsData.JobsTable.Rows
-	h.render(w, "admin_activity.html", adminActivityData{
-		PageData:       h.adminPageData(w, r, userID, username, "activity", "admin_activity"),
-		AuditTable:     h.buildAuditTableView(ctx, r),
-		FetchesTable:   h.buildFetchesTableView(ctx, r),
-		SnapshotsTable: h.buildSnapshotsTableView(ctx, r),
-		Jobs:           jobsData,
-	})
+	// Each tab loads only its own table; the tab strip shows the others' counts.
+	data := adminActivityData{
+		PageData: h.adminPageData(w, r, userID, username, "activity", "admin_activity"),
+		Tab:      activityTab(r.URL.Query().Get("tab")),
+	}
+	if data.Tab != "jobs" {
+		data.Jobs.JobRunning, _ = h.jobStatus()
+	}
+	data.AuditCount, _ = h.store.CountAuditLog(ctx, store.AuditLogFilter{})
+	data.FetchesCount, _ = h.store.CountManifestFetches(ctx)
+	data.SnapshotsCount, _ = h.store.CountStatsSnapshots(ctx)
+	switch data.Tab {
+	case "audit":
+		data.AuditTable = h.buildAuditTableView(ctx, r)
+	case "fetches":
+		data.FetchesTable = h.buildFetchesTableView(ctx, r)
+	case "snapshots":
+		data.SnapshotsTable = h.buildSnapshotsTableView(ctx, r)
+	default:
+		data.Jobs = h.loadJobsViewData(ctx, data.CSRFToken, true)
+		data.Jobs.JobsTable = h.buildJobsTableView(ctx, r)
+		data.Jobs.RecentJobs = data.Jobs.JobsTable.Rows
+	}
+	h.render(w, "admin_activity.html", data)
+}
+
+// activityTab normalizes Admin → Activity's ?tab=; job actions redirect to
+// the bare URL, so jobs is the default.
+func activityTab(tab string) string {
+	switch tab {
+	case "audit", "fetches", "snapshots":
+		return tab
+	}
+	return "jobs"
 }
 
 func (h *WebHandler) serveAdminJobsPartial(w http.ResponseWriter, r *http.Request) {

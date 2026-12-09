@@ -4,61 +4,73 @@
 <div class="page-head">
   <div>
     <h1 class="page-title">Activity</h1>
-    <p class="page-sub">Catalog jobs, manifest fetches from clients, and every admin and account action, newest first.</p>
+    <p class="page-sub">Run and watch catalog jobs, and look back at what happened on this server.</p>
   </div>
 </div>
-<section class="panel" id="admin-jobs-panel"
-         hx-get="/admin/partial/jobs?context=activity"
-         hx-trigger="load, job-finished from:body, job-progress from:body"
-         hx-include="#jobs-state"
-         hx-swap="innerHTML">
+<nav class="analytics-tabs activity-tabs" aria-label="Activity sections">
+  <a href="/admin/activity?tab=jobs" class="analytics-tab{{if eq .Tab "jobs"}} active{{end}}"{{if eq .Tab "jobs"}} aria-current="page"{{end}}>Jobs{{if .Jobs.JobRunning}} <span class="badge-running">running</span>{{end}}</a>
+  <a href="/admin/activity?tab=audit" class="analytics-tab{{if eq .Tab "audit"}} active{{end}}"{{if eq .Tab "audit"}} aria-current="page"{{end}}>Audit log <span class="tab-count">{{.AuditCount}}</span></a>
+  <a href="/admin/activity?tab=fetches" class="analytics-tab{{if eq .Tab "fetches"}} active{{end}}"{{if eq .Tab "fetches"}} aria-current="page"{{end}}>Manifest fetches <span class="tab-count">{{.FetchesCount}}</span></a>
+  <a href="/admin/activity?tab=snapshots" class="analytics-tab{{if eq .Tab "snapshots"}} active{{end}}"{{if eq .Tab "snapshots"}} aria-current="page"{{end}}>Snapshots <span class="tab-count">{{.SnapshotsCount}}</span></a>
+</nav>
+
+{{if eq .Tab "jobs"}}
+<div id="admin-jobs-panel" class="jobs-console">
   {{template "partials/admin_jobs.html" .Jobs}}
-</section>
+</div>
+{{end}}
 
-<section class="panel">
-  <div class="panel-header-actions">
-    <h2>Manifest fetches{{if .FetchesTable.Pager.Total}} <span class="count-badge">{{.FetchesTable.Pager.Total}}</span>{{end}}</h2>
+{{if eq .Tab "audit"}}
+<section aria-label="Audit log">
+  <p class="admin-lede">Sign-ins, account changes, restores, deletions and every admin action, newest first.</p>
+  <div class="sec-head activity-toolbar">
+    <form id="audit-filters" class="filter-toolbar" data-filter-csv="#audit-csv-btn" data-csv-base="/admin/audit/export.csv"
+          hx-get="/admin/partial/audit" hx-target="#audit-table-region" hx-swap="innerHTML"
+          hx-trigger="submit, change from:find select, keyup changed delay:400ms from:find input[type='search']">
+      <input type="search" class="search-input filter-search" name="q" value="{{.AuditTable.Filter.Text}}" placeholder="Search actor, target, details…" aria-label="Search the audit log">
+      <select name="action" class="filter-select" aria-label="Action">
+        <option value="">All actions</option>
+        {{$sel := .AuditTable.Filter.Action}}
+        {{range .AuditTable.Actions}}<option value="{{.}}" {{if eq . $sel}}selected{{end}}>{{auditLabel .}}</option>{{end}}
+      </select>
+    </form>
+    <a id="audit-csv-btn" class="btn-ghost-sm" href="/admin/audit/export.csv" download>Export CSV</a>
   </div>
-  <div id="fetches-table-region">
-    {{template "partials/admin_fetches_table.html" .FetchesTable}}
-  </div>
-</section>
-
-<section class="panel" id="audit-log-panel">
-  <div class="panel-header-actions">
-    <h2>Audit log{{if .AuditTable.Pager.Total}} <span class="count-badge">{{.AuditTable.Pager.Total}}</span>{{end}}</h2>
-    <div class="panel-actions">
-      <a id="audit-csv-btn" class="btn-ghost-sm" href="/admin/audit/export.csv" download>Export CSV</a>
+  <div class="panel">
+    <div id="audit-table-region">
+      {{template "partials/admin_audit_table.html" .AuditTable}}
     </div>
-  </div>
-  <form id="audit-filters" class="filter-toolbar" data-filter-csv="#audit-csv-btn" data-csv-base="/admin/audit/export.csv"
-        hx-get="/admin/partial/audit" hx-target="#audit-table-region" hx-swap="innerHTML"
-        hx-trigger="submit, change from:find select, keyup changed delay:400ms from:find input[type='search']">
-    <select name="action" class="filter-select" aria-label="Action">
-      <option value="">All actions</option>
-      {{$sel := .AuditTable.Filter.Action}}
-      {{range .AuditTable.Actions}}<option value="{{.}}" {{if eq . $sel}}selected{{end}}>{{auditLabel .}}</option>{{end}}
-    </select>
-    <input type="search" class="search-input filter-search" name="q" value="{{.AuditTable.Filter.Text}}" placeholder="Search actor, action, target, details…">
-    <button type="submit" class="btn-ghost-sm">Apply</button>
-  </form>
-  <div id="audit-table-region">
-    {{template "partials/admin_audit_table.html" .AuditTable}}
-  </div>
-</section>
-
-<section class="panel">
-  <div class="panel-header-actions">
-    <h2>Stats snapshots{{if .SnapshotsTable.Pager.Total}} <span class="count-badge">{{.SnapshotsTable.Pager.Total}}</span>{{end}}</h2>
-  </div>
-  <div id="snapshots-table-region">
-    {{template "partials/admin_snapshots_table.html" .SnapshotsTable}}
   </div>
 </section>
 {{end}}
+
+{{if eq .Tab "fetches"}}
+<section aria-label="Manifest fetches">
+  <p class="admin-lede">Each time a device downloads the save-location manifest. A device that stops showing up here has stopped checking in.</p>
+  <div class="panel">
+    <div id="fetches-table-region">
+      {{template "partials/admin_fetches_table.html" .FetchesTable}}
+    </div>
+  </div>
+</section>
+{{end}}
+
+{{if eq .Tab "snapshots"}}
+<section aria-label="Stats snapshots">
+  <p class="admin-lede">Server totals recorded every night at midnight. <a href="/admin/analytics?tab=overview">Analytics</a> charts them.</p>
+  <div class="panel">
+    <div id="snapshots-table-region">
+      {{template "partials/admin_snapshots_table.html" .SnapshotsTable}}
+    </div>
+  </div>
+</section>
+{{end}}
+{{end}}
 {{define "admin_activity_scripts"}}
+{{if eq .Tab "jobs"}}
 <div hidden
      hx-trigger="job-finished from:body, job-progress from:body throttle:1s"
      hx-include="#jobs-state"
      hx-get="/admin/partial/jobs?context=activity" hx-target="#admin-jobs-panel" hx-swap="innerHTML"></div>
+{{end}}
 {{end}}

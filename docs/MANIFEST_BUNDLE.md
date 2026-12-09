@@ -66,8 +66,8 @@ Import modes: `merge`, `full_replace`, `merge_skip_unchanged`.
 
 ## Admin UI
 
-- **Settings** — sync source, bundle cron, URLs, incremental fallback
-- **PCGW** — bundle status (merged/latest version, last fetch, errors), **Fetch bundle now**, **Force full bundle**
+- **Settings → Catalog updates** — bundle check schedule, URL, incremental fallback, first-start fetch
+- **Activity → Jobs → Manifest bundle** — source, last fetch, export time, ETag and last error, **Fetch bundle**, **Force full bundle**
 - **Import / Export** — unchanged; use for air-gapped installs or migration
 
 ## Publishing (maintainers)

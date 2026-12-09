@@ -99,6 +99,34 @@ func Handler(files fs.FS, maxAge time.Duration) http.Handler {
 	})
 }
 
+// Versioner maps an asset path to prefix+path+"?v="+<content hash>. Assets
+// are cached for maxAge under their URL, so without the hash a release that
+// changes app.css leaves browsers pairing the new HTML with the old
+// stylesheet until the cache expires. The handler ignores the query string.
+// Paths not in files come back unversioned.
+func Versioner(files fs.FS, prefix string) func(string) string {
+	hashes := map[string]string{}
+	_ = fs.WalkDir(files, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		body, err := fs.ReadFile(files, p)
+		if err != nil {
+			return err
+		}
+		sum := sha256.Sum256(body)
+		hashes[p] = hex.EncodeToString(sum[:5])
+		return nil
+	})
+	return func(name string) string {
+		name = strings.TrimPrefix(path.Clean("/"+name), "/")
+		if h, ok := hashes[name]; ok {
+			return prefix + name + "?v=" + h
+		}
+		return prefix + name
+	}
+}
+
 // compressible reports whether an extension is text-like enough for gzip to
 // pay off; fonts and images are already compressed containers.
 func compressible(ext string) bool {

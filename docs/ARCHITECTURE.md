@@ -189,8 +189,8 @@ Both UIs share a single compiled design system. Run `./script/build-webui.sh` (r
   - `GET /admin` — overview with SVG charts from `stats_snapshots`, global stats, server config
   - `GET /admin/users` — users table with client-count bars, all clients with revoke
   - `GET /admin/manifest` — server-side search (`q`), pagination; `GET /admin/partial/manifest` HTMX partial
-  - `GET /admin/activity` — jobs (`GET /admin/partial/jobs`), manifest fetches, audit log, stats snapshots
-  - `GET /admin/settings` — PCGW sync source (GitHub bundle / API), bundle cron/URLs, API cron, filters, first-start auto sync (`POST /admin/settings/save`)
+  - `GET /admin/activity?tab=jobs|audit|fetches|snapshots` — jobs console and runs (`GET /admin/partial/jobs?context=activity`), audit log, manifest fetches, stats snapshots; each tab loads only its own table
+  - `GET /admin/settings` — bundle cron/URL, incremental fallback, first-start bundle fetch, backups, alerts, retention, sync safety, catalog filters (`POST /admin/settings/save`); the retired API cron is no longer on the form and is only rewritten if an old form posts it
   - `GET /admin/analytics` — storage, active clients, sync volume, PCGW coverage %, SVG trend charts
   - `GET /admin/pcgw` — PCGW sync status with 6 summary stat cards, control actions, job progress
 - **Admin POST**: `POST /admin/revoke`, `/admin/push-manifest`, `/admin/run-job`, user disable/enable/delete/quota (unchanged paths).

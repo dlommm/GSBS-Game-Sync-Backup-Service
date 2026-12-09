@@ -140,9 +140,9 @@
         <input type="hidden" name="csrf" value="{{.CSRFToken}}">
         <label class="switch-row">
           <span><strong>End-to-end encryption</strong><small>{{if .EncryptionEnabled}}On for your account{{else}}Off — saves are stored as sent{{end}}</small></span>
-          <input type="checkbox" class="switch" name="encryption_enabled" value="1" {{if .EncryptionEnabled}}checked{{end}}>
+          <input type="checkbox" class="switch" name="encryption_enabled" value="1" {{if .EncryptionEnabled}}checked{{end}} data-submit-on-change>
         </label>
-        <div class="set-foot"><button type="submit" class="btn-ghost-sm">Save</button></div>
+        <noscript><div class="set-foot"><button type="submit" class="btn-ghost-sm">Save</button></div></noscript>
       </form>
 
       {{if gt .TotalSaves 0}}
@@ -254,20 +254,23 @@
     </div>
     <div class="set-body">
       {{if .Sessions}}
+      {{/* The first five sessions show; older ones fold away so a long
+           history doesn't bury the "Sign out everywhere" control. */}}
       <ul class="session-list">
-        {{range .Sessions}}
-        <li class="session">
-          <span class="session-who"><strong>{{truncate .UserAgent 72}}</strong><small>Signed in {{formatTime .CreatedAt}} · last seen {{formatTime .LastSeen}}</small></span>
-          {{if eq .ID $.CurrentSessionID}}<span class="state-chip state-healthy">This browser</span>{{else}}
-          <form method="post" action="/dashboard/settings/sessions/revoke" class="inline-form">
-            <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
-            <input type="hidden" name="session_id" value="{{.ID}}">
-            <button type="submit" class="btn-ghost-sm">Sign out</button>
-          </form>
-          {{end}}
-        </li>
-        {{end}}
+        {{range $i, $sess := .Sessions}}{{if lt $i 5}}
+        {{template "settings_session_row" (dict "S" $sess "CurrentID" $.CurrentSessionID "CSRF" $.CSRFToken)}}
+        {{end}}{{end}}
       </ul>
+      {{if gt (len .Sessions) 5}}
+      <details class="set-more session-more">
+        <summary class="btn-ghost-sm">Show {{sub (len .Sessions) 5}} more</summary>
+        <ul class="session-list">
+          {{range $i, $sess := .Sessions}}{{if ge $i 5}}
+          {{template "settings_session_row" (dict "S" $sess "CurrentID" $.CurrentSessionID "CSRF" $.CSRFToken)}}
+          {{end}}{{end}}
+        </ul>
+      </details>
+      {{end}}
       <div class="set-danger">
         <p><strong>Sign out everywhere.</strong> Ends every browser session, including this one. Device apps stay signed in.</p>
         <form method="post" action="/dashboard/settings/sessions/revoke-all" class="inline-form" data-confirm="Sign out of every browser, including this one?">
@@ -281,4 +284,16 @@
     </div>
   </section>
 </div>
+{{end}}
+{{define "settings_session_row"}}
+<li class="session">
+  <span class="session-who"><strong title="{{.S.UserAgent}}">{{uaLabel .S.UserAgent}}</strong><small>Signed in {{formatTime .S.CreatedAt}} · last seen {{formatTime .S.LastSeen}}</small></span>
+  {{if eq .S.ID .CurrentID}}<span class="state-chip state-healthy">This browser</span>{{else}}
+  <form method="post" action="/dashboard/settings/sessions/revoke" class="inline-form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="hidden" name="session_id" value="{{.S.ID}}">
+    <button type="submit" class="btn-ghost-sm">Sign out</button>
+  </form>
+  {{end}}
+</li>
 {{end}}

@@ -197,11 +197,13 @@ func (h *WebHandler) handleAdminSettingsSave(w http.ResponseWriter, r *http.Requ
 	}
 	ctx := r.Context()
 
+	// The direct-API schedule is retired and no longer on the form; only
+	// touch the stored value when an (old) form still posts it.
 	cronExpr := strings.TrimSpace(r.FormValue("pcgw_cron"))
 	envCronOverride := false
 	if _, ok := os.LookupEnv("GSBS_PCGW_CRON"); ok {
 		envCronOverride = true
-	} else {
+	} else if _, posted := r.PostForm["pcgw_cron"]; posted {
 		if cronExpr != "" {
 			if _, err := cron.ParseStandard(cronExpr); err != nil {
 				Redirect(w, r, "/admin/settings?error=invalid_cron")

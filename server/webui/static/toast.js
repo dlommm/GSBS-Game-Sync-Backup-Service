@@ -22,3 +22,30 @@
     }, ttl);
   };
 })();
+
+// Update note (layout.html): after the UI changes, say once that a hard
+// reload fixes odd formatting from a stale cached stylesheet. Keyed on the
+// stylesheet URL's content hash; without storage it stays hidden rather than
+// nagging on every page.
+(function () {
+  function init() {
+    var note = document.getElementById('update-note');
+    if (!note) return;
+    var build = note.getAttribute('data-ui-build') || '';
+    if (!build) return;
+    try {
+      if (localStorage.getItem('gsbs.uiBuild') === build) return;
+      // A browser can allow reads but reject writes when its quota is full.
+      localStorage.setItem('gsbs.uiBuildProbe', build);
+      localStorage.removeItem('gsbs.uiBuildProbe');
+    } catch (e) { return; }
+    note.hidden = false;
+    var btn = note.querySelector('[data-update-dismiss]');
+    if (btn) btn.addEventListener('click', function () {
+      try { localStorage.setItem('gsbs.uiBuild', build); } catch (e) { /* private mode */ }
+      note.hidden = true;
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

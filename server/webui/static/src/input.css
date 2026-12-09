@@ -536,7 +536,10 @@
     padding: 0.15rem 0.4rem; border-radius: var(--radius-xs); color: var(--text-secondary);
   }
 
-  .table-wrap { overflow-x: auto; }
+  /* position: relative makes the wrap the containing block for absolutely
+     positioned cell content (.sr-only), which otherwise escapes the scroller
+     and widens the page on phones. */
+  .table-wrap { position: relative; overflow-x: auto; }
   .data-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
   .data-table th, .data-table td { padding: 0.625rem 1.25rem; text-align: left; border-top: 1px solid var(--border); }
   .data-table td { font-variant-numeric: tabular-nums; }
@@ -810,7 +813,7 @@
     height: 0.625rem; background: var(--bg-raised); border-radius: 9999px; overflow: hidden;
     display: flex; width: 100%;
   }
-  .analytics-bar-stacked { height: 0.75rem; margin: 0 1.25rem 0.75rem; }
+  .analytics-bar-stacked { width: auto; height: 0.75rem; margin: 0 1.25rem 0.75rem; }
   .analytics-bar-fill { height: 100%; border-radius: 9999px; transition: width var(--transition); }
   .analytics-bar-fill-accent { background: var(--accent); }
   .analytics-bar-segment { height: 100%; min-width: 0; }
@@ -912,76 +915,13 @@
   .setup-checklist a { color: var(--accent); text-decoration: none; }
   .setup-checklist a:hover { text-decoration: underline; }
 
-  .pcgw-actions-wrap { padding: 0 1.25rem 1.25rem; }
-  .jobs-controls-wrap { padding-top: 0.25rem; }
-  .pcgw-controls-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-    gap: 0.9rem;
-    margin-bottom: 1.5rem;
-  }
-  .pcgw-control-card {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg-raised);
-    padding: 0.9rem;
-  }
-  .pcgw-primary-controls { border-color: var(--accent-line); background: var(--accent-muted); }
-  .pcgw-card-title {
-    margin: 0 0 0.35rem;
-    font-size: 0.9rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-  .pcgw-card-subtitle {
-    margin: 0 0 0.7rem;
-    color: var(--text-muted);
-    font-size: 0.8rem;
-    line-height: 1.4;
-  }
-  .pcgw-card-subtitle code {
-    font-family: var(--mono);
-    font-size: 0.72rem;
-    background: rgba(0, 0, 0, 0.25);
-    padding: 0.1rem 0.35rem;
-    border-radius: var(--radius-xs);
-  }
-  .pcgw-control-card .config-grid { padding: 0; gap: 0.65rem 1rem; }
-  .pcgw-inline-muted { margin-left: 0.5rem; }
-  .pcgw-actions-stack { display: grid; gap: 0.55rem; }
-  .pcgw-action-row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-  }
-  .pcgw-action-help { color: var(--text-muted); font-size: 0.78rem; }
   .pcgw-upload-btn { cursor: pointer; }
   .pcgw-upload-input { display: none; }
-  .pcgw-progress-row {
-    width: 100%;
-    display: grid;
-    gap: 0.45rem;
-    margin-top: 0.75rem;
-  }
-  .pcgw-progress-header {
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .pcgw-group-danger { border-color: var(--error-line); background: var(--error-muted); }
-  .pcgw-danger-text { color: var(--error); }
   .pcgw-warning-text { color: var(--warning); }
   .pcgw-job-status-wrap { padding: 0 1.25rem 0.5rem; }
-  .pcgw-cancel-form { margin-left: auto; display: inline; }
-  .pcgw-progress-row .quota-bar-track { margin-top: 0.5rem; }
-  .pcgw-control-card details .pcgw-actions-stack { margin-top: 0.75rem; }
-  details .pcgw-card-title { cursor: pointer; user-select: none; }
   .stat-value-sm { font-size: 1.1rem; line-height: 1.3; }
   .pcgw-idle-status { padding: 0.75rem 1.25rem; }
   .pcgw-idle-status p { margin: 0; color: var(--text-muted); font-size: 0.8125rem; }
-  .pcgw-progress-row-status { margin-top: 0.75rem; }
 }
 
 @media (max-width: 900px) {
@@ -1006,7 +946,6 @@
   .users-table .col-storage { display: none; }
   .users-table { min-width: 0; }
   .admin-activity .timeline { padding-left: 1rem; }
-  .pcgw-controls-grid { grid-template-columns: 1fr; }
 }
 
 /* ── Synced saves tree (Game → category → files) ── */
@@ -1410,6 +1349,8 @@ tr.row-syncing .cell-primary::after,
 .strength-meter .strength-track {
   flex: 1; height: 0.25rem; border-radius: 9999px; background: var(--bg-raised); overflow: hidden;
 }
+/* No track until the first keystroke: an empty bar under a blank field reads as a stray rule. */
+.strength-meter:not([data-score]) .strength-track, .strength-meter[data-score="0"] .strength-track { visibility: hidden; }
 .strength-meter .strength-fill { height: 100%; width: 0; border-radius: 9999px; transition: width var(--transition), background var(--transition); }
 .strength-meter[data-score="1"] .strength-fill { width: 25%; background: var(--error); }
 .strength-meter[data-score="2"] .strength-fill { width: 50%; background: var(--warning); }
@@ -1542,9 +1483,9 @@ a.inbox-title:hover { color: var(--accent); }
 .inbox-text { font-size: 0.75rem; color: var(--text-secondary); }
 .inbox-when { font-size: 0.6875rem; color: var(--text-muted); }
 /* Encryption Center (v5.2): fleet status + coverage inside Settings */
-.crypto-status { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0 0 0.6rem; font-size: 0.8125rem; color: var(--text-secondary); }
+.crypto-status { display: flex; align-items: flex-start; gap: 0.4rem; margin: 1.25rem 0 0.75rem; font-size: 0.8125rem; color: var(--text-secondary); }
 .crypto-status.tone-ok-text { color: var(--text-secondary); }
-.crypto-devices { list-style: none; margin: 0 0 0.75rem; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.crypto-devices { list-style: none; margin: 0 0 1.25rem; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .crypto-device { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; }
 /* PCGW guided hero (v5.2): status → recommended action */
 .pcgw-hero { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; flex-wrap: wrap; }
@@ -1592,7 +1533,7 @@ a.inbox-title:hover { color: var(--accent); }
 .look-frame, .look-screen { display: block; }
 .look-screen {
   position: relative; display: flex; flex-direction: column; gap: 0.45rem;
-  aspect-ratio: 16 / 10; padding: 0.6rem 0.75rem 0.75rem; margin-bottom: 0.65rem; overflow: hidden;
+  aspect-ratio: 16 / 10; padding: 0.6rem 0.75rem 0.75rem; margin-bottom: 0.65rem; overflow: hidden; container-type: inline-size;
   border-radius: var(--radius); background: var(--bg); color: var(--text); font-family: var(--font);
   box-shadow: 0 0 0 1px var(--border);
   transition: box-shadow var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease-out);
@@ -1612,7 +1553,7 @@ a.inbox-title:hover { color: var(--accent); }
 .look-title {
   margin-top: auto; font-family: var(--title-font); font-stretch: var(--title-stretch); font-weight: var(--title-weight);
   text-transform: var(--title-case); letter-spacing: var(--title-tracking); line-height: var(--title-leading);
-  font-size: 1.55rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: min(1.55rem, 8.5cqi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .look-sub { width: 72%; height: 0.28rem; border-radius: 2px; background: var(--text-secondary); opacity: 0.45; }
 .look-actions { display: flex; align-items: center; gap: 0.35rem; }
@@ -2462,6 +2403,8 @@ dialog[open]::backdrop { animation: backdrop-in var(--dur) ease-out; background:
 
 /* Browser sessions */
 .session-list { list-style: none; margin: 0; padding: 0; }
+.session-more { margin: 0.25rem 0 1rem; }
+.session-more > .session-list { margin-top: 0.75rem; }
 .session { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.85rem 0; border-top: 1px solid var(--border); }
 .session:first-child { border-top: 0; padding-top: 0; }
 .session-who { min-width: 0; }
@@ -2601,8 +2544,7 @@ dialog[open]::backdrop { animation: backdrop-in var(--dur) ease-out; background:
 .analytics-two-col { align-items: start; }
 /* AA on tinted and raised grounds (axe): helper text one step stronger,
    danger text mixed toward ink, danger buttons on the danger tint get a solid ground. */
-.pcgw-card-subtitle, .pcgw-action-help, .pill-no { color: var(--text-secondary); }
-.pcgw-danger-text, .pcgw-actions-wrap .btn-danger-sm { color: color-mix(in srgb, var(--error) 78%, var(--text)); }
+.pill-no { color: var(--text-secondary); }
 .set-danger .btn-danger-sm { background: var(--surface); color: color-mix(in srgb, var(--error) 80%, var(--text)); }
 :root[data-theme="light"] .btn-danger-sm { color: color-mix(in srgb, var(--error) 85%, var(--text)); }
 
@@ -2824,18 +2766,105 @@ dialog[open]::backdrop { animation: backdrop-in var(--dur) ease-out; background:
 }
 .auth-form button.btn-ghost-sm:hover { background: var(--surface-hover); }
 :root[data-theme="light"] .pill-yes { color: color-mix(in srgb, var(--accent) 70%, var(--text)); }
+.badge-failed { color: color-mix(in srgb, var(--error) 88%, var(--text)); }
 :root[data-theme="light"] .badge-failed { color: color-mix(in srgb, var(--error) 80%, var(--text)); }
 
-/* Catalog jobs console (Activity): open columns under a rule, no tinted
-   cards; the primary column is marked by an ink rule, not an accent fill. */
-.pcgw-controls-grid { gap: 2rem 2.5rem; margin-bottom: 1.5rem; }
-.pcgw-control-card { padding: 1rem 0 0; background: none; border: 0; border-top: 1px solid var(--border-strong); border-radius: 0; }
-.pcgw-primary-controls { background: none; border-color: var(--text); border-top-width: 2px; }
-.pcgw-card-title {
-  margin: 0 0 0.5rem; font-family: var(--title-font); font-stretch: var(--title-stretch); font-weight: var(--title-weight);
+/* Catalog jobs console (Activity → Jobs). Groups sit in two open columns
+   under a rule; each action is one row — name and a line of help on the
+   left, the button on the right — so the page scans as a list, not a wall. */
+.jobs-figs { margin: 0 0 2rem -1.75rem; }
+.jobs-console > .jobs-progress-wrap { margin: 0 0 2rem; padding: 1rem 1.15rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.jobs-running-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; }
+.jobs-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.25rem 3rem; align-items: start; margin-bottom: 3rem; }
+.job-group { min-width: 0; padding-top: 1rem; border-top: 1px solid var(--border-strong); }
+.job-group-title {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.35rem 0.75rem; margin: 0 0 0.5rem;
+  font-family: var(--title-font); font-stretch: var(--title-stretch); font-weight: var(--title-weight);
   text-transform: var(--title-case); letter-spacing: var(--title-tracking); line-height: var(--title-leading); font-size: 1.375rem;
 }
-summary.pcgw-card-title { cursor: pointer; }
-.pcgw-card-subtitle { font-size: 0.875rem; line-height: 1.5; }
-.pcgw-action-help { font-size: 0.8125rem; line-height: 1.45; }
-.pcgw-control-card .config-item { flex-wrap: wrap; }
+.job-group-hint { font-family: var(--font, inherit); font-stretch: normal; font-weight: 500; text-transform: none; letter-spacing: 0; font-size: 0.8125rem; color: var(--text-muted); }
+.job-group-fold > summary { cursor: pointer; list-style: none; user-select: none; }
+.job-group-fold > summary::-webkit-details-marker { display: none; }
+.job-group-fold > summary::before {
+  content: ""; align-self: center; width: 0.45rem; height: 0.45rem; margin-right: 0.15rem;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg);
+  transition: transform var(--transition);
+}
+.job-group-fold[open] > summary::before { transform: rotate(45deg); }
+.job-group-fold:not([open]) > summary { margin-bottom: 0; }
+.job-group-danger { border-top-color: color-mix(in srgb, var(--error) 55%, var(--border)); }
+.job-group-danger .btn-danger-sm { color: color-mix(in srgb, var(--error) 80%, var(--text)); }
+.job-actions { list-style: none; margin: 0; padding: 0; }
+.job-action { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding: 0.8rem 0; border-top: 1px solid var(--border); }
+.job-action:first-child { border-top: 0; }
+.job-action > div { min-width: 0; }
+.job-action strong { display: block; color: var(--text); font-size: 0.9375rem; font-weight: 650; }
+.job-action p { margin: 0.2rem 0 0; color: var(--text-secondary); font-size: 0.8125rem; line-height: 1.45; }
+.job-action > form, .job-action > a { flex: none; }
+.job-action.is-flagged strong { color: var(--warning); }
+.job-group-note { margin: 0 0 0.75rem; color: var(--text-secondary); font-size: 0.875rem; line-height: 1.5; }
+.job-group-note.is-warn { color: var(--warning); }
+.job-group-note.is-error { color: color-mix(in srgb, var(--error) 80%, var(--text)); }
+.job-group-foot { margin: 0.5rem 0 0; color: var(--text-muted); font-size: 0.75rem; line-height: 1.45; }
+.job-meta { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; margin: 0 0 0.5rem; font-size: 0.8125rem; }
+.job-meta > div { display: flex; gap: 0.4rem; }
+.job-meta dt { color: var(--text-muted); }
+.job-meta dd { margin: 0; color: var(--text); }
+.job-meta-mono { font-family: var(--mono); font-size: 0.75rem; }
+.jobs-runs-head { align-items: center; }
+.jobs-runs-head .job-group-title { margin: 0; }
+.jobs-runs-head .filter-toolbar { margin: 0; padding: 0; border: 0; }
+.tab-count { margin-left: 0.25rem; color: var(--text-muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.activity-toolbar { align-items: center; }
+.activity-toolbar .filter-toolbar { flex: 1; margin: 0; padding: 0; border: 0; }
+.activity-tabs .badge-running { margin-left: 0.35rem; vertical-align: 1px; }
+@media (max-width: 900px) {
+  .jobs-groups { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .job-action { flex-direction: column; align-items: flex-start; gap: 0.6rem; }
+}
+
+/* Update note: shown once per browser after the UI changes (toast.js keys it
+   on the stylesheet's hash), so anyone pairing new pages with an old cached
+   stylesheet knows a hard reload fixes it. Fixed, so no page shifts. */
+.update-note {
+  position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 95; width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem 1.1rem; border: 1px solid var(--border-strong); border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--shadow); color: var(--text-secondary); font-size: 0.875rem; line-height: 1.5;
+}
+.update-note[hidden] { display: none; }
+.update-note p { margin: 0; }
+.update-note .update-note-title { margin-bottom: 0.3rem; color: var(--text); font-weight: 700; }
+.update-note kbd { white-space: nowrap; font-family: var(--mono); font-size: 0.75rem; padding: 0.05rem 0.3rem; background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--radius-xs); color: var(--text); }
+.update-note-actions { display: flex; justify-content: flex-end; margin-top: 0.75rem; }
+@media (max-width: 720px) {
+  .update-note { right: 1rem; bottom: 1rem; }
+  body:has(.tabbar) .update-note { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Admin settings: a group label that isn't a <label>, checkbox groups in
+   two columns, and the instant-action tools set off from the saved form. */
+.form-group .form-label { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); }
+.check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1.5rem; }
+.check-grid .checkbox-label { margin: 0; }
+.admin-tools-head { align-items: baseline; margin: 4rem 0 0; padding-top: 2.5rem; border-top: 2px solid var(--border-strong); }
+@media (max-width: 520px) {
+  .check-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Phones: the page-specific figure strips redeclare their margin after the
+   base .figs phone rule, so they need the narrower pull restated here or
+   their first figure sits outside the page gutter. Sub-tab strips scroll
+   sideways instead of wrapping to a second line. */
+@media (max-width: 720px) {
+  .jobs-figs, .admin-figs, .insight-figs { margin-left: -1.1rem; }
+  .analytics-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .analytics-tabs::-webkit-scrollbar { display: none; }
+  .analytics-tab { flex: none; }
+  .jobs-runs-head .filter-toolbar { width: 100%; flex-direction: row; }
+  .jobs-runs-head .filter-select { flex: 1; min-width: 0; }
+}
+@media (max-width: 480px) {
+  .admin-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/gsbs/gsbs/pkg/logview"
+	"github.com/gsbs/gsbs/pkg/webstatic"
 )
 
 // PageData holds the data available to all client WebUI templates.
@@ -152,6 +153,9 @@ func currentLayout() string {
 	return appLayout
 }
 
+// staticAssetURL is the cache-busting /static/ URL templates load assets by.
+var staticAssetURL = webstatic.Versioner(StaticFS(), "/static/")
+
 func newTemplateFuncs(t *template.Template) template.FuncMap {
 	return template.FuncMap{
 		"formatTime":    formatTime,
@@ -159,6 +163,7 @@ func newTemplateFuncs(t *template.Template) template.FuncMap {
 		"add":           func(a, b int) int { return a + b },
 		"pageBlock":     pageBlock(t),
 		"designDefault": currentDesign,
+		"asset":         staticAssetURL,
 		"layoutDefault": currentLayout,
 	}
 }

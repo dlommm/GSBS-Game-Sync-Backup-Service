@@ -3,6 +3,7 @@ package webui
 import (
 	"bytes"
 	"io/fs"
+	"strings"
 	"testing"
 	"time"
 
@@ -151,6 +152,39 @@ func TestAdminAnalyticsTabsExecute(t *testing.T) {
 		if err := tmpl.ExecuteTemplate(&buf, "admin_analytics.html", data); err != nil {
 			t.Fatalf("tab %q: %v", tab, err)
 		}
+	}
+}
+
+func TestAdminActivityTabsExecute(t *testing.T) {
+	tmpl := parseTemplates()
+	data := templateTestData("admin_activity.html").(adminActivityData)
+	data.Jobs.JobRunning = true
+	sections := map[string]string{
+		"jobs":      `id="admin-jobs-panel"`,
+		"audit":     `id="audit-table-region"`,
+		"fetches":   `id="fetches-table-region"`,
+		"snapshots": `id="snapshots-table-region"`,
+	}
+	for tab := range sections {
+		t.Run(tab, func(t *testing.T) {
+			data.Tab = tab
+			var buf bytes.Buffer
+			if err := tmpl.ExecuteTemplate(&buf, "admin_activity.html", data); err != nil {
+				t.Fatal(err)
+			}
+			body := buf.String()
+			for section, marker := range sections {
+				if rendered := strings.Contains(body, marker); rendered != (section == tab) {
+					t.Errorf("section %q rendered = %t", section, rendered)
+				}
+			}
+			if !strings.Contains(body, `<span class="badge-running">running</span>`) {
+				t.Error("navigation is missing the Jobs running badge")
+			}
+			if refreshes := strings.Contains(body, `hx-trigger="job-finished from:body, job-progress`); refreshes != (tab == "jobs") {
+				t.Errorf("job live refresh rendered = %t", refreshes)
+			}
+		})
 	}
 }
 
@@ -495,6 +529,7 @@ func templateTestData(name string) interface{} {
 		}
 	case "admin_activity.html":
 		return adminActivityData{
+			Tab: "jobs",
 			PageData: PageData{
 				PageName: "admin_activity", Username: "admin", IsAdmin: true, CSRFToken: "csrf-test", AdminNav: "activity",
 			},

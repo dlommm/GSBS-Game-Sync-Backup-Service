@@ -9,9 +9,9 @@
   <title>Set up GSBS</title>
   <link rel="icon" type="image/png" href="/static/favicon.png">
   <link rel="apple-touch-icon" href="/static/favicon.png">
-  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="{{asset "app.css"}}">
   {{if designDefault}}<meta name="gsbs-design" content="{{designDefault}}">{{end}}
-  <script src="/static/theme-boot.js"></script>
+  <script src="{{asset "theme-boot.js"}}"></script>
 </head>
 <body class="auth-page">
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -102,6 +102,6 @@
     </form>
     {{end}}
   </main>
-  <script src="/static/app.js" defer></script>
+  <script src="{{asset "app.js"}}" defer></script>
 </body>
 </html>

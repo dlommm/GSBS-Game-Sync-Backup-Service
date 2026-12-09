@@ -10,9 +10,9 @@
   <title>{{renderPageBlock .PageName "title" .}}</title>
   <link rel="icon" type="image/png" href="/static/favicon.png">
   <link rel="apple-touch-icon" href="/static/favicon.png">
-  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="{{asset "app.css"}}">
   {{if designDefault}}<meta name="gsbs-design" content="{{designDefault}}">{{end}}
-  <script src="/static/theme-boot.js"></script>
+  <script src="{{asset "theme-boot.js"}}"></script>
 </head>
 <body class="{{if .BodyClass}}{{.BodyClass}}{{else}}app-shell{{end}}"
       data-page="{{.PageName}}" data-sse="/dashboard/events">
@@ -34,13 +34,18 @@
       <div class="cmdk-footer"><kbd>↑</kbd><kbd>↓</kbd> navigate · <kbd>↵</kbd> open · <kbd>esc</kbd> close</div>
     </div>
   </dialog>
-  <script src="/static/htmx.min.js"></script>
-  <script src="/static/ext/sse.js"></script>
-  <script src="/static/toast.js"></script>
-  <script src="/static/cmdk.js"></script>
-  <script src="/static/app.js" defer></script>
-  {{if .AdminNav}}<script src="/static/admin.js" defer></script>{{end}}
+  <script src="{{asset "htmx.min.js"}}"></script>
+  <script src="{{asset "ext/sse.js"}}"></script>
+  <script src="{{asset "toast.js"}}"></script>
+  <script src="{{asset "cmdk.js"}}"></script>
+  <script src="{{asset "app.js"}}" defer></script>
+  {{if .AdminNav}}<script src="{{asset "admin.js"}}" defer></script>{{end}}
   {{renderPageBlock .PageName "scripts" .}}
+  <aside id="update-note" class="update-note" hidden data-ui-build="{{asset "app.css"}}" aria-labelledby="update-note-title">
+    <p id="update-note-title" class="update-note-title">GSBS was updated</p>
+    <p>If a page looks oddly formatted, reload it with <kbd>Ctrl+Shift+R</kbd> (<kbd>⌘+Shift+R</kbd> on a Mac) or clear this site's cached files.</p>
+    <div class="update-note-actions"><button type="button" class="btn-ghost-sm" data-update-dismiss>Got it</button></div>
+  </aside>
   <div id="toast-container"></div>
 </body>
 </html>
