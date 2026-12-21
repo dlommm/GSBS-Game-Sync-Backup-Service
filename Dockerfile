@@ -25,7 +25,7 @@ RUN CGO_ENABLED=1 go build \
   -o /gsbs-server ./server
 
 # Runtime packages come from the supported Alpine branch below.
-FROM alpine:3.25.0
+FROM alpine:3.25.1
 RUN apk add --no-cache ca-certificates sqlite-libs su-exec \
   && apk upgrade --no-cache \
   && addgroup -S gsbs -g 1000 \
